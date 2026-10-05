@@ -1,6 +1,10 @@
 # ---------- 依赖 ----------
 node_modules/
 
+# ---------- 本地文档（个人笔记，不入库；需 UTF-8 无 BOM 保存） ----------
+/文档/
+文档/
+
 # ---------- 构建 / 打包产物 ----------
 out/
 dist/
@@ -14,6 +18,7 @@ dist/
 .env
 .env.*
 !.env.example
+!.env.d.ts
 
 # ---------- 编辑器 / 系统 ----------
 .idea/
@@ -23,4 +28,11 @@ dist/
 !.vscode/settings.json
 *.swp
 Thumbs.db
+Desktop.ini
 .DS_Store
+
+# ---------- 测试与临时残留 ----------
+coverage/
+.history/
+*.orig
+*.rej

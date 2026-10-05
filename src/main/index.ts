@@ -4,30 +4,40 @@ import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
 
 function createWindow(): void {
-  // Create the browser window.
+  /*
+   * show：false 初始化时不显示窗口
+   * frame: false 窗口无边框
+   * transparent: true 窗口透明
+   * autoHideMenuBar: true  自动隐藏菜单栏
+   * contextIsolation: true preload上下文隔离（默认开启true）
+   * nodeIntegration: true 开启node集成（默认关闭false）
+   * sandbox: false 窗口沙箱，preload 脚本 能不能用完整 Node 能力（默认开启true）
+   */
   const mainWindow = new BrowserWindow({
-    width: 900,
-    height: 670,
+    width: 1200,
+    height: 800,
     show: false,
-    autoHideMenuBar: true,
     ...(process.platform === 'linux' ? { icon } : {}),
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
       sandbox: false
     }
   })
-
+  //菜单栏
+  mainWindow.setMenu(null)
+  // 窗口加载完成后，显示窗口
   mainWindow.on('ready-to-show', () => {
     mainWindow.show()
   })
-
+  // 点击链接在外部打开
   mainWindow.webContents.setWindowOpenHandler((details) => {
     shell.openExternal(details.url)
     return { action: 'deny' }
   })
 
-  // HMR for renderer base on electron-vite cli.
-  // Load the remote URL for development or the local html file for production.
+  // 加载渲染进程的html文件
+  // 开发环境下，从环境变量中获取渲染进程的url
+  // 生产环境下，从当前目录加载index.html文件
   if (is.dev && process.env['ELECTRON_RENDERER_URL']) {
     mainWindow.loadURL(process.env['ELECTRON_RENDERER_URL'])
   } else {
@@ -35,40 +45,31 @@ function createWindow(): void {
   }
 }
 
-// This method will be called when Electron has finished
-// initialization and is ready to create browser windows.
-// Some APIs can only be used after this event occurs.
+// Electron 初始化完成、可以创建窗口时触发
+// 部分 API 必须等这个事件之后才能使用
 app.whenReady().then(() => {
-  // Set app user model id for windows
+  // 设置 Windows 的应用用户模型 ID
   electronApp.setAppUserModelId('com.electron')
 
-  // Default open or close DevTools by F12 in development
-  // and ignore CommandOrControl + R in production.
-  // see https://github.com/alex8088/electron-toolkit/tree/master/packages/utils
+  // 开发环境下 F12 开关调试工具，生产环境下忽略 CommandOrControl + R
+  // 详见 https://github.com/alex8088/electron-toolkit/tree/master/packages/utils
   app.on('browser-window-created', (_, window) => {
     optimizer.watchWindowShortcuts(window)
   })
 
-  // IPC test
-  ipcMain.on('ping', () => console.log('pong'))
-
   createWindow()
 
   app.on('activate', function () {
-    // On macOS it's common to re-create a window in the app when the
-    // dock icon is clicked and there are no other windows open.
+    // macOS 常见行为：点击程序坞图标且没有窗口时，重新创建窗口
     if (BrowserWindow.getAllWindows().length === 0) createWindow()
   })
 })
 
-// Quit when all windows are closed, except on macOS. There, it's common
-// for applications and their menu bar to stay active until the user quits
-// explicitly with Cmd + Q.
+// 所有窗口关闭后退出应用（macOS 除外，那里即使没有窗口菜单栏也会保持活跃）
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') {
     app.quit()
   }
 })
 
-// In this file you can include the rest of your app's specific main process
-// code. You can also put them in separate files and require them here.
+// 可以在这里编写主进程的其余代码，也可以拆分到其他文件后用 require 引入

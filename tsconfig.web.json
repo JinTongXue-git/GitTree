@@ -8,10 +8,16 @@
   ],
   "compilerOptions": {
     "composite": true,
+    // 关掉"声明了却没用"的检查，避免写代码时到处爆红
+    "noUnusedLocals": false,
+    "noUnusedParameters": false,
     "baseUrl": ".",
     "paths": {
       "@renderer/*": [
         "src/renderer/src/*"
+      ],
+      "@src/*": [
+        "src/*"
       ]
     }
   }
