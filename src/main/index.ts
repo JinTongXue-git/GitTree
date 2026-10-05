@@ -12,10 +12,14 @@ function createWindow(): void {
    * contextIsolation: true preload上下文隔离（默认开启true）
    * nodeIntegration: true 开启node集成（默认关闭false）
    * sandbox: false 窗口沙箱，preload 脚本 能不能用完整 Node 能力（默认开启true）
+   * minWidth / minHeight：窗口能缩到的最小尺寸（默认都是 0，不设会被拖到布局崩坏）
    */
   const mainWindow = new BrowserWindow({
     width: 1200,
     height: 800,
+    // 最小缩放：横向要容下侧边栏 + 提交图，纵向要容下顶栏 + 画布 + 详情面板
+    minWidth: 1100,
+    minHeight: 800,
     show: false,
     ...(process.platform === 'linux' ? { icon } : {}),
     webPreferences: {

@@ -10,7 +10,6 @@
   },
   "files.exclude": {
     ".vscode": true,
-    "node_modules": true,
     ".editorconfig": true,
     ".eslintcache": true,
     ".prettierignore": true,
@@ -19,6 +18,7 @@
     "build": true,
     "out": true,
     "resources": true,
-    "scripts": true
+    "scripts": true,
+    "node_modules": true
   }
 }

@@ -21,12 +21,17 @@ export default defineConfig(
       }
     }
   },
+  eslintConfigPrettier,
   {
     files: ['**/*.{ts,mts,tsx,vue}'],
     rules: {
       // 关掉"声明了却没用"的检查（核心规则 + TS 规则各一份，都要关）
       'no-unused-vars': 'off',
       '@typescript-eslint/no-unused-vars': 'off',
+      // 不要限制行宽和换行（prettier 规则只在手动 npm run format 时生效）
+      'max-len': 'off',
+      'vue/max-len': 'off',
+      'prettier/prettier': 'off',
       'vue/require-default-prop': 'off',
       'vue/multi-word-component-names': 'off',
       'vue/block-lang': [
@@ -38,6 +43,5 @@ export default defineConfig(
         }
       ]
     }
-  },
-  eslintConfigPrettier
+  }
 )

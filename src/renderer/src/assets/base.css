@@ -2,7 +2,6 @@
   --ev-c-white: #ffffff;
 }
 
-
 *,
 *::before,
 *::after {
@@ -14,6 +13,5 @@
 }
 
 body {
-  min-width: 100vw;
   min-height: 100vh;
 }

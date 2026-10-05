@@ -1,0 +1,12 @@
+# 默认：文本文件在仓库里存 LF，签出到工作区也保持 LF
+# （和 .editorconfig 的 end_of_line = lf 一致，避免 Windows 下 core.autocrlf=true 把文件变成 CRLF）
+* text=auto eol=lf
+
+# Windows 批处理脚本必须用 CRLF 才能正常执行
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# 二进制文件不做任何换行转换
+*.png binary
+*.ico binary
+*.icns binary

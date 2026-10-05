@@ -1,5 +1,7 @@
-<script setup lang="ts"></script>
+<script setup lang="ts">
+import RepoWorkspaceView from '@renderer/views/RepoWorkspaceView.vue'
+</script>
 
 <template>
-  <div></div>
+  <RepoWorkspaceView />
 </template>
