@@ -52,13 +52,25 @@ const windowApi = {
   }
 }
 
-/** 应用内 Agent API（第一阶段只读能力）。 */
+/** 应用内 Agent API（只读状态查询 + 供主进程 Agent 服务转发的受限语义桥接）。 */
 const agentApi = {
   getManifest(): Promise<unknown> {
     return ipcRenderer.invoke('agent:manifest')
   },
   getState(): Promise<unknown> {
     return ipcRenderer.invoke('agent:state')
+  },
+  onBridgeRequest(callback: (request: unknown) => void): () => void {
+    const listener = (_event: unknown, request: unknown): void => {
+      callback(request)
+    }
+    ipcRenderer.on('agent:bridge-request', listener)
+    return (): void => {
+      ipcRenderer.removeListener('agent:bridge-request', listener)
+    }
+  },
+  sendBridgeResponse(response: unknown): void {
+    ipcRenderer.send('agent:bridge-response', response)
   }
 }
 

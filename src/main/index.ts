@@ -8,6 +8,7 @@ import { CommitDiff } from './commit-diff'
 import { WorkspaceDiff } from './workspace-diff'
 import { executeAction, indexWarning } from './repository-actions'
 import { RecentRepositories } from './recent-repositories'
+import { attachAgentApi, isAgentApiEnabled, type AttachedAgentApi } from './agent'
 import type {
   CommitDto,
   DetailResult,
@@ -27,6 +28,9 @@ const gotTheLock = app.requestSingleInstanceLock()
 
 let active: RepositorySnapshot | null = null
 let operation: AbortController | null = null
+let mainWindowRef: BrowserWindow | null = null
+let agentApiHandle: AttachedAgentApi | null = null
+const agentEnabled = isAgentApiEnabled()
 const history = new RecentRepositories(app.getPath('userData'))
 const detail = new CommitDiff()
 const workspaceDiff = new WorkspaceDiff()
@@ -69,7 +73,9 @@ function createWindow(): void {
       preload: join(__dirname, '../preload/index.js'),
       nodeIntegration: false,
       contextIsolation: true,
-      sandbox: true
+      sandbox: true,
+      // 启用 Agent API 时禁用后台节流，确保窗口被遮挡/后台时仍可稳定渲染并抓帧
+      backgroundThrottling: !agentEnabled
     }
   })
   //菜单栏
@@ -105,7 +111,9 @@ function createWindow(): void {
 
   // 外部页面不能接管带有 Git 能力的窗口。
   mainWindow.webContents.on('will-navigate', (event) => event.preventDefault())
+  mainWindowRef = mainWindow
   mainWindow.on('closed', () => {
+    if (mainWindowRef === mainWindow) mainWindowRef = null
     detail.close()
     workspaceDiff.close()
     operation?.abort()
@@ -140,10 +148,40 @@ app.whenReady().then(() => {
 
   createWindow()
 
+  if (agentEnabled) {
+    agentApiHandle = attachAgentApi({
+      getActiveRepository: () => active,
+      isBusy: () => operation !== null,
+      getMainWindow: () => mainWindowRef,
+      openRepository: (path) => openRepository(path),
+      refreshRepository: () => (active === null ? Promise.resolve({ ok: false, error: { code: 'INVALID_PATH', message: '当前还没有打开 Git 仓库。' } }) : openRepository(active.path, false)),
+      closeRepository: () => {
+        if (operation) return false
+        detail.close()
+        workspaceDiff.close()
+        active = null
+        agentApiHandle?.bumpStateVersion()
+        return true
+      },
+      listRecent: () => history.list()
+    })
+    void agentApiHandle.server.start().then((info) => {
+      console.log(`GitTree Agent API listening on ${info.baseUrl} (discovery: ${agentApiHandle?.server.discoveryFile})`)
+    })
+  }
+
   app.on('activate', function () {
     // macOS 常见行为：点击程序坞图标且没有窗口时，重新创建窗口
     if (BrowserWindow.getAllWindows().length === 0) createWindow()
   })
+})
+
+app.on('before-quit', () => {
+  if (agentApiHandle) {
+    const handle = agentApiHandle
+    agentApiHandle = null
+    void handle.stop()
+  }
 })
 
 // 所有窗口关闭后退出应用（macOS 除外，那里即使没有窗口菜单栏也会保持活跃）
@@ -419,6 +457,7 @@ function openRepository(inputPath: string, remember = true): Promise<RepositoryO
         warning = '已打开仓库，但无法保存最近记录。'
       }
     }
+    agentApiHandle?.bumpStateVersion()
     return { ok: true, repository: active, warning }
   })
 }

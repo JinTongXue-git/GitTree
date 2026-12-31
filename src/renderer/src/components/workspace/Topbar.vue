@@ -2,6 +2,7 @@
 // Toolbar —— 顶部导航栏（常显）
 // 职责：logo + 仓库路径展示 + 暗/亮主题切换
 import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { registerAgentHooks } from '@renderer/agent/bridge'
 
 interface Props {
   repoPath: string
@@ -110,6 +111,15 @@ function toggleTheme(): void {
   document.documentElement.dataset.theme = themeName
   localStorage.setItem(THEME_STORAGE_KEY, themeName)
 }
+const unregisterAgentTheme = registerAgentHooks({
+  setTheme: (theme) => {
+    const next = theme === 'toggle' ? (isDark.value ? 'light' : 'dark') : theme
+    isDark.value = next === 'dark'
+    document.documentElement.dataset.theme = next
+    localStorage.setItem(THEME_STORAGE_KEY, next)
+  }
+})
+onBeforeUnmount(unregisterAgentTheme)
 // ---------- 主题切换 以上----------
 // ---------- 窗口控制（无边框窗口自绘标题栏） 以下----------
 // 窗口 frame: false（无边框）→ 系统标题栏不存在，最小化/最大化/关闭
@@ -173,7 +183,7 @@ function closeWindow(): void {
       @pointerenter="onLogoPointerEnter"
       @pointermove="onLogoPointerMove"
       @pointerleave="onLogoPointerLeave"
-      >R</span>
+      >G</span>
       <div class="repository-path">
         <!-- 点一下 = 整条路径复制进剪贴板；copied 为 true 时文字临时换成"已复制" -->
         <span

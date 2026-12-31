@@ -26,6 +26,8 @@ export interface WindowApi {
 export interface AgentApi {
   getManifest(): Promise<unknown>
   getState(): Promise<unknown>
+  onBridgeRequest(callback: (request: unknown) => void): () => void
+  sendBridgeResponse(response: unknown): void
 }
 
 export interface RepositoryApi {

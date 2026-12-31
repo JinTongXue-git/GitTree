@@ -1,9 +1,10 @@
 <script setup lang="ts">
 // GraphCanvas 只负责渲染图，不持有 Git 或仓库状态。
-import { computed, markRaw, shallowRef, watch } from 'vue'
+import { computed, markRaw, onUnmounted, shallowRef, watch } from 'vue'
 import { useVueFlow, VueFlow } from '@vue-flow/core'
 import type { EdgeTypesObject, NodeTypesObject } from '@vue-flow/core'
 import type { CommitDto } from '@src/shared/repository-types'
+import { registerAgentHooks } from '@renderer/agent/bridge'
 import '@vue-flow/core/dist/style.css'
 import '@vue-flow/core/dist/theme-default.css'
 import CommitNode from './graph/CommitNode.vue'
@@ -21,8 +22,22 @@ const nodeTypes = { commit: markRaw(CommitNode) } as NodeTypesObject
 const edgeTypes = { 'commit-edge': markRaw(CommitEdge) } as EdgeTypesObject
 const emit = defineEmits<{ selectCommit: [hash: string] }>()
 const graph = computed(() => buildCommitGraph(props.commits, props.selectedHash))
-const { setCenter, screenToFlowCoordinate, viewport, zoomTo } = useVueFlow()
+const { fitView, setCenter, screenToFlowCoordinate, viewport, zoomTo } = useVueFlow()
 const zoom = computed(() => viewport.value.zoom)
+
+const unregisterAgentGraph = registerAgentHooks({
+  getZoom: () => zoom.value,
+  setZoom: (mode, target) => {
+    if (mode === 'in') void zoomTo(Math.min(MAX_ZOOM, zoom.value * 1.4))
+    else if (mode === 'out') void zoomTo(Math.max(MIN_ZOOM, zoom.value / 1.4))
+    else if (mode === 'reset') void zoomTo(1)
+    else if (mode === 'fit') void fitView({ padding: 0.16 })
+    else if (typeof target === 'number' && Number.isFinite(target)) {
+      void zoomTo(Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, target)))
+    }
+  }
+})
+onUnmounted(unregisterAgentGraph)
 const nearby = shallowRef<CommitGraphNode | null>(null)
 const marker = computed(() => {
   const node = nearby.value

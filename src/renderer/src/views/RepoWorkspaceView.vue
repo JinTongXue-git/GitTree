@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, onUnmounted, ref, watch } from 'vue'
 import type { CommitDto, RepositoryAction, RepositorySnapshot, WorkspaceAction } from '@src/shared/repository-types'
+import { registerAgentHooks } from '@renderer/agent/bridge'
 import GraphCanvas from '@renderer/components/GraphCanvas.vue'
 import Topbar from '@renderer/components/workspace/Topbar.vue'
 import FunctionalityIcon from '@renderer/components/FunctionalityIcon.vue'
@@ -75,6 +76,21 @@ function toggleTool(id: string): void {
 function selectCommit(hash: string): void {
   if (commitByHash.value.has(hash)) selectedHash.value = hash
 }
+
+const unregisterAgent = registerAgentHooks({
+  toggleTool,
+  selectCommit,
+  loadMore: () => emit('loadMore'),
+  getState: () => ({
+    page: 'repo-workspace',
+    activeTool: activeTool.value,
+    selectedCommitHash: selectedHash.value,
+    zoom: null,
+    error: props.error,
+    notice: props.notice || null
+  })
+})
+onUnmounted(unregisterAgent)
 </script>
 
 <template>

@@ -5,4 +5,7 @@ import './assets/base.css'
 import './assets/theme.css'
 
 import App from './App.vue'
+import { installRendererAgentBridge } from './agent/bridge'
+
+installRendererAgentBridge()
 createApp(App).mount('#app')

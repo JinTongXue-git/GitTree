@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { onMounted, ref, shallowRef } from 'vue'
+import { onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
+import { registerAgentHooks } from '@renderer/agent/bridge'
 import type {
   RecentRepository,
   RepositoryAction,
@@ -136,6 +137,15 @@ async function showHistory(remove?: string): Promise<void> {
     busy.value = false
   }
 }
+
+const unregisterAgentRepo = registerAgentHooks({
+  setRepository: (nextRepo, warning) => {
+    repository.value = (nextRepo as RepositorySnapshot | null) ?? null
+    error.value = warning ?? null
+    notice.value = ''
+  }
+})
+onBeforeUnmount(unregisterAgentRepo)
 
 onMounted(() => void showHistory())
 </script>
