@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Added
+
+- 新增与原生业务解耦的应用内 Agent API（`src/main/agent/` + 渲染层桥接器），通过 `--agent-api` 或 `GITTREE_AGENT_API=1` 启用本机回环 HTTP、token 鉴权与发现文件；支持触发语义动作、`wait`、审计日志及自截帧内部解码输出（`raw` BGRA/RGBA/RGB/gray 像素、`png`/`jpeg`/`webp`、`path`/`url`/`binary`/`base64`/`data_uri`/`hash`/`diff`/`palette`/`tree`）。
+- 新增纯 TypeScript DAG 动态轨道分配与回收算法（`layoutCommitGraph.ts`）与地铁图式圆角正交连线（`CommitEdge.vue`）：拓扑排序防止倒流、HEAD 固定第 0 轨主干、已合并删除分支自动分轨与回收复用。
+- 修复顶栏 Logo 残留字符为 `G`（GitTree）。
+
 ### Changed
 
 - 品牌与仓库统一命名为 **GitTree**（`gittree` / `com.gittree.app` / `gittree-theme`）， canonical 仓库切换至 GitHub。
