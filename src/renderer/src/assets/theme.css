@@ -1,5 +1,5 @@
 /* ============================================================
-   look-Git 主题变量表（源自：文档/look-Git风格样板（暗色主题）.html）
+   GitTree 主题变量表（源自早期视觉样板，后续迁移到 docs/design）
    暗色为默认主题；html 根元素挂 data-theme="light" 时整体切到亮色。
 
    变量命名含义：
@@ -16,21 +16,30 @@
      --color-node-ring        提交节点"挖边"色（= 画布底色）
    ============================================================ */
 
-/* ---------- 暗色主题（默认） ---------- */
+/* ---------- 暗色主题（默认）·「曜石」----------
+   层次靠底色台阶（画布 → 面板 → 抬升面，一级比一级亮），
+   边框是白色低透明度的"月光线"，层次不靠阴影（零阴影）。 */
 :root[data-theme='dark'] {
   color-scheme: dark;
 
-  --color-canvas: #0e1116;
-  --color-panel: #151a21;
-  --color-panel-raised: #1b212b;
-  --color-border: #262d38;
-  --color-border-strong: #333c49;
-  --color-text-primary: #e8ebef;
-  --color-text-secondary: #a3adba;
-  --color-text-muted: #6d7887;
-  --color-canvas-dot: #1e242e;
-  --shadow-panel: 0 2px 12px rgba(0, 0, 0, 0.38);
+  --color-canvas: #08090a;
+  --color-panel: #0f1011;
+  --color-panel-raised: #191a1b;
+  --color-panel-hover: #222327;
+  --color-border: rgba(255, 255, 255, 0.05);
+  --color-border-strong: rgba(255, 255, 255, 0.09);
+  --color-text-primary: #f7f8f8;
+  --color-text-secondary: #d0d6e0;
+  --color-text-muted: #8a8f98;
+  --color-text-faint: #62666d;
+  --color-canvas-dot: #141517;
+  --shadow-panel: none;
 
+  /* 界面强调色（炽橙 #ff7300）：只出现在激活/选中处，不做大面积填充 */
+  --color-accent-ui: #ff7300;
+  --color-accent-soft: rgba(255, 115, 0, 0.14);
+
+  /* 节点/连线配色保持原样（提交图不受换肤影响） */
   --color-accent: #4c8dff;
   --color-green: #3fb950;
   --color-purple: #bc8cff;
@@ -41,7 +50,7 @@
   --color-danger: #e5534b;
 
   /* 提交节点挖边：跟画布底色一致，造出"圆点从画布上抠出来"的效果 */
-  --color-node-ring: #0e1116;
+  --color-node-ring: #08090a;
 }
 
 /* ---------- 亮色主题（html 带 data-theme="light" 时生效） ---------- */
@@ -51,13 +60,18 @@
   --color-canvas: #f5f7fa;
   --color-panel: #ffffff;
   --color-panel-raised: #eef1f5;
+  --color-panel-hover: #e6eaf0;
   --color-border: #dde3ea;
   --color-border-strong: #c6cfda;
   --color-text-primary: #1c2430;
   --color-text-secondary: #57606d;
   --color-text-muted: #8b95a3;
+  --color-text-faint: #a0a8b4;
   --color-canvas-dot: #e3e8ef;
   --shadow-panel: 0 2px 10px rgba(20, 30, 45, 0.08);
+
+  --color-accent-ui: #b45309;
+  --color-accent-soft: rgba(180, 83, 9, 0.12);
 
   --color-accent: #2f6fe0;
   --color-green: #2da44e;
@@ -75,7 +89,24 @@
 body {
   background-color: var(--color-canvas);
   color: var(--color-text-primary);
+  /* 字距微微收紧：曜石主题的"工程感"签名 */
+  letter-spacing: -0.006em;
   transition:
     background-color 0.25s ease,
     color 0.25s ease;
 }
+
+.git-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.git-actions button {
+  font-family: inherit;
+  line-height: 1.4;
+  font-size: 12px;
+  color: var(--color-text-secondary);
+  background: var(--color-panel-raised);
+  border: 1px solid var(--color-border-strong);
+  border-radius: 6px;
+  padding: 5px 9px;
+  cursor: pointer;
+}
+.git-actions button:enabled:hover { color: var(--color-text-primary); border-color: var(--color-accent-ui); }
+.git-actions button:disabled { opacity: .48; cursor: not-allowed; }

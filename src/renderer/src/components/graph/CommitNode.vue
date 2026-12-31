@@ -17,13 +17,13 @@ interface CommitNodeData {
   color: string
   // 是否为 merge 提交（长相不同：亮底 + 分支色描边）
   isMerge?: boolean
+  isHead?: boolean
+  isSelected?: boolean
 }
 
 interface Props {
   // Vue Flow 会把 node.data 原样传进来
   data: CommitNodeData
-  // Vue Flow 选中态（点中该节点时为 true）→ 显示外圈高亮环
-  selected?: boolean
 }
 const props = defineProps<Props>()
 
@@ -35,15 +35,16 @@ const cssVariables = computed(() => ({ '--commit-color': props.data.color }))
 <template>
   <div
     class="commit-node"
-    :class="{ 'is-merge': data.isMerge, 'is-selected': selected }"
+    :class="{ 'is-merge': data.isMerge, 'is-head': data.isHead, 'is-selected': data.isSelected }"
     :style="cssVariables"
+    :title="data.label"
+    :aria-label="data.label"
   >
-    <!-- 光晕（悬停时浮现，垫在最底层） -->
-    <span class="commit-halo" />
-    <!-- 选中高亮环（选中时浮现） -->
-    <span class="commit-selected-ring" />
-    <!-- 提交圆点本体（最上层） -->
-    <span class="commit-core" />
+    <span class="commit-visual">
+      <span class="commit-halo" />
+      <span class="commit-selected-ring" />
+      <span class="commit-core" />
+    </span>
     <!-- 边的锚点：左进右出；纯视觉隐藏，也不响应鼠标 -->
     <Handle type="target" :position="Position.Left" class="commit-handle" />
     <Handle type="source" :position="Position.Right" class="commit-handle" />
@@ -54,10 +55,18 @@ const cssVariables = computed(() => ({ '--commit-color': props.data.color }))
 /* 节点根容器：一个 18px 的定位框，三层圆都绝对定位在它上面 */
 .commit-node {
   position: relative;
-  width: 18px;
-  height: 18px;
+  width: var(--commit-size, 18px);
+  height: var(--commit-size, 18px);
   /* 点击可选中节点 */
   cursor: pointer;
+}
+.commit-visual {
+  position: absolute;
+  inset: 0;
+  transform: scale(var(--commit-scale, 1));
+}
+.commit-halo, .commit-selected-ring {
+  pointer-events: none;
 }
 
 /* 圆点本体：分支色实心 + 画布底色挖边 */

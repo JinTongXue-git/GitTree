@@ -1,13 +1,15 @@
 <script setup lang="ts">
 // Toolbar —— 顶部导航栏（常显）
 // 职责：logo + 仓库路径展示 + 暗/亮主题切换
-import { ref } from 'vue'
+import { onBeforeUnmount, onMounted, ref } from 'vue'
 
 interface Props {
   repoPath: string
+  busy: boolean
 }
 // 接收父组件传进来的参数；前面加 const props = 是为了在脚本里能用 props.repoPath 取值
 const props = defineProps<Props>()
+const emit = defineEmits<{ pick: []; refresh: []; cancel: [] }>()
 
 // ---------- Logo 纸板倾斜 以下----------
 // 鼠标在 logo 上移动时，把鼠标位置换算成倾斜角度：
@@ -82,15 +84,15 @@ function copyRepoPath(): void {
         copiedTimer = undefined
       }, 1500)
     })
-    .catch(function (error: unknown) {
-      console.log('[Topbar] 复制仓库路径失败：', error)
+    .catch(function () {
+      copied.value = false
     })
 }
 // ---------- 点击复制仓库路径 以上----------
 // ---------- 主题切换 以下----------
 // 原理：html 根元素挂 data-theme，theme.css 里两套变量表跟着切换，全 app 自动变色
 // 暗色是默认主题；选择存进 localStorage，下次启动恢复
-const THEME_STORAGE_KEY : string = 'look-git-theme'
+const THEME_STORAGE_KEY : string = 'gittree-theme'
 
 // 启动时同步读一次偏好（在首次渲染前执行，不会看到颜色闪一下）
 let savedTheme : string | null = localStorage.getItem(THEME_STORAGE_KEY)
@@ -109,6 +111,57 @@ function toggleTheme(): void {
   localStorage.setItem(THEME_STORAGE_KEY, themeName)
 }
 // ---------- 主题切换 以上----------
+// ---------- 窗口控制（无边框窗口自绘标题栏） 以下----------
+// 窗口 frame: false（无边框）→ 系统标题栏不存在，最小化/最大化/关闭
+// 这三个按钮必须自己画：点按钮 → preload 暴露的 windowApi 发 IPC → 主进程操作窗口。
+//
+// 窗口控制图标使用 CSS 绘制，避免把 HTML 字符串注入到标题栏。
+
+/** 当前是否最大化：决定中间按钮显示"最大化"还是"还原"图标 */
+const isMaximized = ref(false)
+
+/** 取消订阅函数：组件卸载时必须调用，否则监听会越积越多（内存泄漏） */
+let unsubscribeWindowState: (() => void) | null = null
+
+onMounted(() => {
+  // ① 先问一次当前状态（刚启动或刷新过，图标必须和真实状态一致）
+  window.windowApi
+    .isMaximized()
+    .then(function (value: boolean) {
+      isMaximized.value = value
+    })
+    .catch(function () {
+      isMaximized.value = false
+    })
+
+  // ② 再订阅后续变化（点按钮、双击标题栏、Win+↑ 快捷键都会改状态）
+  unsubscribeWindowState = window.windowApi.onStateChange(function (state) {
+    isMaximized.value = state.maximized
+  })
+})
+
+onBeforeUnmount(() => {
+  if (unsubscribeWindowState !== null) {
+    unsubscribeWindowState()
+    unsubscribeWindowState = null
+  }
+})
+
+/** 最小化窗口 */
+function minimizeWindow(): void {
+  window.windowApi.minimize()
+}
+
+/** 最大化 ⇄ 还原（主进程判断当前状态往哪边切） */
+function toggleMaximizeWindow(): void {
+  window.windowApi.toggleMaximize()
+}
+
+/** 关闭窗口 */
+function closeWindow(): void {
+  window.windowApi.close()
+}
+// ---------- 窗口控制（无边框窗口自绘标题栏） 以上----------
 </script>
 
 <template>
@@ -120,7 +173,7 @@ function toggleTheme(): void {
       @pointerenter="onLogoPointerEnter"
       @pointermove="onLogoPointerMove"
       @pointerleave="onLogoPointerLeave"
-      >G</span>
+      >R</span>
       <div class="repository-path">
         <!-- 点一下 = 整条路径复制进剪贴板；copied 为 true 时文字临时换成"已复制" -->
         <span
@@ -130,20 +183,36 @@ function toggleTheme(): void {
         >
           {{ copied ? '已复制' : repoPath }}
         </span>
+        <button class="repo-action" :disabled="busy" title="返回仓库选择页" @click="emit('pick')">最近仓库</button>
+        <button v-if="busy" class="repo-action" @click="emit('cancel')">取消</button>
+        <button class="repo-action" :disabled="busy" title="重新读取当前仓库" @click="emit('refresh')">刷新</button>
       </div>
     </div>
 
     <div class="right-group">
+      <!-- 窗口控制按钮组：无边框窗口没有系统标题栏，这三个按钮自己画 -->
+      <div class="window-controls">
+        <button class="wc-btn" title="最小化" @click="minimizeWindow"><span class="window-icon minimize-icon" /></button>
+        <button
+          class="wc-btn"
+          :title="isMaximized ? '还原' : '最大化'"
+          @click="toggleMaximizeWindow"
+        ><span class="window-icon" :class="isMaximized ? 'restore-icon' : 'maximize-icon'" /></button>
+        <button class="wc-btn wc-close" title="关闭" @click="closeWindow"><span class="window-icon close-icon" /></button>
+      </div>
+
       <!-- 主题切换：圆形按钮，图标容器旋转 180°；太阳 = 亮色，月亮 = 暗色 -->
       <button class="theme-toggle" :title="isDark ? '切换到亮色主题' : '切换到暗色主题'" @click="toggleTheme">
         <span class="theme-icon" :class="{ 'is-dark': isDark }">
           <svg class="icon-sun" viewBox="0 0 24 24">
-            <circle cx="12" cy="12" r="4" />
-            <path
-              d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
+            <!-- 甲骨文「日」：一个圆，中间一横 -->
+            <circle cx="12" cy="12" r="7.5" />
+            <path d="M10.2 12h3.6" />
           </svg>
           <svg class="icon-moon" viewBox="0 0 24 24">
+            <!-- 甲骨文「月」：一弯弦月，体内一竖 -->
             <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" />
+            <path d="M6.5 12.2v3.5" />
           </svg>
         </span>
       </button>
@@ -155,6 +224,9 @@ function toggleTheme(): void {
 .toolbar {
   height: 100%;
   display: flex;
+  /* 无边框窗口：整条顶栏当拖拽区（按住空白处可拖动窗口）。
+     里面的按钮/路径/图标要在下方显式标 no-drag 才能响应点击 */
+  -webkit-app-region: drag;
   /* 这里要上下居中对齐，否则图标会偏下 */
   align-items: center;
   justify-content: space-between;
@@ -235,9 +307,6 @@ function toggleTheme(): void {
   align-items: baseline;
   gap: 10px;
   min-width: 0;
-
-
-
 }
 .repo-path {
   font-size: 12px;
@@ -247,9 +316,30 @@ function toggleTheme(): void {
   white-space: nowrap;
   cursor: pointer;
   transition: color 0.15s ease;
+  -webkit-app-region: no-drag;
 }
 .repo-path:hover {
   color: var(--color-text-primary);
+}
+.repo-action {
+  flex: 0 0 auto;
+  height: 24px;
+  padding: 0 8px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 6px;
+  background: var(--color-panel-raised);
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  font-size: 11px;
+  -webkit-app-region: no-drag;
+}
+.repo-action:hover:not(:disabled) {
+  color: var(--color-text-primary);
+  filter: brightness(1.1);
+}
+.repo-action:disabled {
+  cursor: wait;
+  opacity: 0.55;
 }
 
 .right-group {
@@ -344,4 +434,88 @@ function toggleTheme(): void {
 .is-dark .icon-moon {
   opacity: 1;
 }
+
+/* ---------- 无边框窗口：拖拽区 + 窗口控制按钮 ---------- */
+/* 顶栏整体已是拖拽区；可交互元素必须显式 no-drag，否则点不动 */
+.toolbar button,
+.repo-path,
+.app-logo {
+  -webkit-app-region: no-drag;
+}
+
+.window-controls {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  /* 抵消顶栏右边的内边距，让按钮组贴到窗口右边缘 */
+  margin-right: -20px;
+}
+
+/* Win11 风格：命中区域大（44×28）、图标小（12px） */
+.wc-btn {
+  width: 44px;
+  height: 28px;
+  border: none;
+  border-radius: 4px;
+  background-color: transparent;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.wc-btn:hover {
+  background-color: var(--color-panel-raised);
+  color: var(--color-text-primary);
+}
+
+/* 关闭按钮 hover 变红（Win11 习惯） */
+.wc-btn.wc-close:hover {
+  background-color: #e81123;
+  color: #ffffff;
+}
+
+.window-icon {
+  position: relative;
+  width: 12px;
+  height: 12px;
+  display: block;
+}
+.minimize-icon::before {
+  content: '';
+  position: absolute;
+  left: 1px;
+  right: 1px;
+  bottom: 2px;
+  border-top: 1.5px solid currentColor;
+}
+.maximize-icon::before {
+  content: '';
+  position: absolute;
+  inset: 1px;
+  border: 1.5px solid currentColor;
+}
+.restore-icon::before,
+.restore-icon::after {
+  content: '';
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  border: 1.5px solid currentColor;
+}
+.restore-icon::before { top: 1px; left: 1px; background: var(--color-panel); }
+.restore-icon::after { right: 1px; bottom: 1px; }
+.close-icon::before,
+.close-icon::after {
+  content: '';
+  position: absolute;
+  top: 5px;
+  left: 0;
+  width: 12px;
+  border-top: 1.5px solid currentColor;
+}
+.close-icon::before { transform: rotate(45deg); }
+.close-icon::after { transform: rotate(-45deg); }
 </style>

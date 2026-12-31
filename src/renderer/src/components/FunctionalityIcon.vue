@@ -1,7 +1,33 @@
 
 <template>
   <div class="rail">
-    <!-- 五个入口：图标直接手写内联 SVG（stroke 描线风格，不引图标库） -->
+    <!-- 图标直接手写内联 SVG（stroke 描线风格，不引图标库） -->
+    <button
+      class="rail-btn workspace-tool"
+      :class="{ active: activeTool === 'workspace', changed: dirty }"
+      :aria-pressed="activeTool === 'workspace'"
+      title="工作区"
+      @click="onToggle('workspace')"
+    >
+      <svg viewBox="0 0 24 24">
+        <path d="M3 7V5a1 1 0 0 1 1-1h6l2 3h8a1 1 0 0 1 1 1v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z" />
+        <path d="M7 12h10M7 16h6" />
+      </svg>
+    </button>
+
+    <button
+      class="rail-btn"
+      :class="{ active: activeTool === 'stash' }"
+      :aria-pressed="activeTool === 'stash'"
+      title="Stash"
+      @click="onToggle('stash')"
+    >
+      <svg viewBox="0 0 24 24">
+        <rect x="3" y="4" width="18" height="4" rx="1" />
+        <path d="M5 8v11a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8M9 12h6" />
+      </svg>
+    </button>
+
     <button
       class="rail-btn"
       :class="{ active: activeTool === 'commits' }"
@@ -52,12 +78,13 @@
 </template>
 <script setup lang="ts">
 // IconRail —— 最左侧的图标按钮列（常显，48px 宽）
-// 职责：五个工具入口。点一下 → 工作区弹出对应的左侧边栏；再点同一个 → 收起
+// 职责：点一下 → 工作区弹出对应的左侧边栏；再点同一个 → 收起
 // "当前哪个被激活"不归它管，归父组件（RepoWorkspaceView）管，它只负责上报点击
 
 interface Props {
   // 当前激活的工具 id（用于高亮），null = 全部收起
   activeTool: string | null
+  dirty: boolean
 }
 defineProps<Props>()
 
@@ -88,7 +115,8 @@ function onToggle(id: string): void {
   border: none;
   border-radius: 8px;
   background: transparent;
-  color: var(--color-text-secondary);
+  /* 默认用最弱一级文字色：图标列整体"退后"，悬停才亮起来 */
+  color: var(--color-text-faint);
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -99,11 +127,26 @@ function onToggle(id: string): void {
 }
 .rail-btn:hover {
   background: var(--color-panel-raised);
+  color: var(--color-text-secondary);
 }
-/* 激活态：主色半透明底色 + 主色图标 + 左侧色条 */
+.workspace-tool.changed {
+  position: relative;
+}
+.workspace-tool.changed::after {
+  content: '';
+  position: absolute;
+  top: 5px;
+  right: 4px;
+  width: 7px;
+  height: 7px;
+  border: 2px solid var(--color-panel);
+  border-radius: 50%;
+  background: var(--color-yellow);
+}
+/* 激活态：界面强调色（炽橙）半透明底 + 同色图标 + 左侧橙条 */
 .rail-btn.active {
-  background: color-mix(in srgb, var(--color-accent) 14%, transparent);
-  color: var(--color-accent);
+  background: var(--color-accent-soft);
+  color: var(--color-accent-ui);
   position: relative;
 }
 .rail-btn.active::before {
@@ -114,7 +157,7 @@ function onToggle(id: string): void {
   bottom: 8px;
   width: 3px;
   border-radius: 2px;
-  background: var(--color-accent);
+  background: var(--color-accent-ui);
 }
 .rail-btn svg {
   width: 22px;
